@@ -1,3 +1,4 @@
+import argparse
 import os
 
 import torch
@@ -71,9 +72,23 @@ def generate(
 
 def main():
 
-    config = load_config(
-        "configs/small.yaml"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", type=str, default="configs/small.yaml")
+    parser.add_argument(
+        "--checkpoint",
+        type=str,
+        default="experiments/checkpoints/best.pt"
     )
+    parser.add_argument("--prompt", type=str, default="Once upon a time")
+    parser.add_argument("--num_samples", type=int, default=1)
+    parser.add_argument("--max_new_tokens", type=int, default=120)
+    parser.add_argument("--seed", type=int, default=None)
+    args = parser.parse_args()
+
+    if args.seed is not None:
+        torch.manual_seed(args.seed)
+
+    config = load_config(args.config)
 
     device = config["device"]
 
@@ -84,7 +99,7 @@ def main():
     model = GPT(config)
 
     ckpt = torch.load(
-        "experiments/checkpoints/best.pt",
+        args.checkpoint,
         map_location=device
     )
 
@@ -108,7 +123,7 @@ def main():
     # PROMPT
     # ============================================
 
-    prompt = "Once upon a time"
+    prompt = args.prompt
 
     input_ids = tokenizer.encode(prompt).ids
 
@@ -121,30 +136,38 @@ def main():
     # GENERATE
     # ============================================
 
-    out = generate(
-        model=model,
-        idx=idx,
-        tokenizer=tokenizer,
-        max_new_tokens=120,
-        block_size=config["block_size"],
-        temperature=0.8,
-        top_k=40,
-        top_p=0.92
-    )
+    texts = []
 
-    # ============================================
-    # DECODE
-    # ============================================
+    for i in range(args.num_samples):
 
-    output_ids = out[0].tolist()
+        out = generate(
+            model=model,
+            idx=idx,
+            tokenizer=tokenizer,
+            max_new_tokens=args.max_new_tokens,
+            block_size=config["block_size"],
+            temperature=0.8,
+            top_k=40,
+            top_p=0.92
+        )
 
-    text = tokenizer.decode(output_ids)
+        # ========================================
+        # DECODE
+        # ========================================
 
-    print("\n==============================")
-    print("GENERATED TEXT")
-    print("==============================\n")
+        output_ids = out[0].tolist()
 
-    print(text)
+        text = tokenizer.decode(output_ids)
+
+        texts.append(text)
+
+        print("\n==============================")
+        print(f"GENERATED TEXT {i + 1}")
+        print("==============================\n")
+
+        print(text)
+
+    text = "\n\n".join(texts)
 
     os.makedirs(
         "experiments/generations",

@@ -51,7 +51,23 @@ class Trainer:
 
         self.criterion = nn.CrossEntropyLoss()
 
-        self.scaler = GradScaler()
+        # ============================================
+        # MIXED PRECISION (CUDA ONLY)
+        # ============================================
+
+        self.device_type = (
+            "cuda" if str(self.device).startswith("cuda") else "cpu"
+        )
+
+        self.use_amp = (
+            self.device_type == "cuda"
+            and config.get("dtype", "float16") == "float16"
+        )
+
+        self.scaler = GradScaler(
+            self.device_type,
+            enabled=self.use_amp
+        )
 
         os.makedirs(
             "experiments/checkpoints",
@@ -150,7 +166,10 @@ class Trainer:
                 x = x.to(self.device)
                 y = y.to(self.device)
 
-                with autocast(device_type="cuda"):
+                with autocast(
+                    device_type=self.device_type,
+                    enabled=self.use_amp
+                ):
 
                     logits = self.model(x)
 
@@ -194,7 +213,9 @@ class Trainer:
             # EVALUATION
             # ========================================
 
-            if step % self.config["eval_interval"] == 0:
+            is_last_step = step == self.config["max_iters"] - 1
+
+            if step % self.config["eval_interval"] == 0 or is_last_step:
 
                 val_loss, ppl = self.evaluate()
 
@@ -262,7 +283,10 @@ class Trainer:
             x = x.to(self.device)
             y = y.to(self.device)
 
-            with autocast(device_type="cuda"):
+            with autocast(
+                device_type=self.device_type,
+                enabled=self.use_amp
+            ):
 
                 logits = self.model(x)
 

@@ -15,7 +15,7 @@ def top_k_top_p_filtering(
 
         values, _ = torch.topk(
             logits,
-            top_k
+            min(top_k, logits.size(-1))
         )
 
         min_values = values[:, -1].unsqueeze(-1)
@@ -70,10 +70,21 @@ def apply_repetition_penalty(
     if generated_tokens is None:
         return logits
 
-    unique_tokens = set(generated_tokens)
+    tokens = torch.tensor(
+        sorted(set(generated_tokens)),
+        dtype=torch.long,
+        device=logits.device
+    )
 
-    for token in unique_tokens:
-        logits[:, token] /= penalty
+    scores = logits[:, tokens]
+
+    # Dividing a negative logit would make the token MORE likely,
+    # so negative scores are multiplied instead.
+    logits[:, tokens] = torch.where(
+        scores < 0,
+        scores * penalty,
+        scores / penalty
+    )
 
     return logits
 

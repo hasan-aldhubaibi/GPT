@@ -1,4 +1,3 @@
-from wandb import config
 import yaml
 import torch
 import argparse
@@ -26,10 +25,11 @@ def main():
     # dataset
     train_dataset = GPTDataset("data/processed/train_ids.npy", config["block_size"])
     val_dataset = GPTDataset("data/processed/val_ids.npy", config["block_size"])
+    # GPTDataset already samples a random window per item, so shuffling
+    # only costs memory (a permutation of every token index).
     train_loader = DataLoader(
         train_dataset,
-        batch_size=config["batch_size"],
-        shuffle=True
+        batch_size=config["batch_size"]
     )
 
     val_loader = DataLoader(
@@ -55,6 +55,10 @@ def main():
             ckpt_path,
             config["device"]
         )
+
+        # the checkpointed step has already been applied
+        if start_step > 0:
+            start_step += 1
 
     # train
     trainer.train(start_step)
