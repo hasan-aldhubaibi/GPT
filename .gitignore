@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+
+# Generated data and training outputs
+GPT_Project/data/raw/
+GPT_Project/data/processed/
+GPT_Project/experiments/

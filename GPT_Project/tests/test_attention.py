@@ -2,16 +2,17 @@
 import torch
 from model.attention import MultiHeadAttention
 
-x = torch.randn(2, 8, 32)  # (batch, seq, d_model)
 
-attn = MultiHeadAttention(
-    d_model=32,
-    n_head=4,
-    dropout=0.1,
-    block_size=16
-)
+def test_attention_output_shape():
+    x = torch.randn(2, 8, 32)  # (batch, seq, d_model)
 
-out = attn(x)
+    attn = MultiHeadAttention(
+        d_model=32,
+        n_head=4,
+        dropout=0.1,
+        block_size=16
+    )
 
-print("Input shape:", x.shape)
-print("Output shape:", out.shape)
+    out = attn(x)
+
+    assert out.shape == x.shape

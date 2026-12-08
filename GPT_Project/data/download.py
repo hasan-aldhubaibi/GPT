@@ -1,18 +1,32 @@
 from datasets import load_dataset
+import argparse
 import os
+
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--max_train_stories",
+    type=int,
+    default=None,
+    help="Keep only the first N training stories (useful on CPU)."
+)
+args = parser.parse_args()
 
 os.makedirs("data/raw", exist_ok=True)
 
 print("Downloading TinyStories dataset...")
 
-dataset = load_dataset(
-    "roneneldan/TinyStories",
-    trust_remote_code=True
-)
+dataset = load_dataset("roneneldan/TinyStories")
 
 print("Dataset downloaded!")
 
-train_texts = dataset["train"]["text"]
+train_split = dataset["train"]
+
+if args.max_train_stories is not None:
+    train_split = train_split.select(
+        range(min(args.max_train_stories, len(train_split)))
+    )
+
+train_texts = train_split["text"]
 val_texts = dataset["validation"]["text"]
 
 print("Saving training file...")

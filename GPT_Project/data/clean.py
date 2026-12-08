@@ -15,20 +15,25 @@ def clean_text(text: str) -> str:
     lines = [line for line in lines if len(line) > 5]
     return '\n'.join(lines)
 
-for split in ['train', 'test']:
-    # Adjust filename pattern if yours differs (e.g. wiki.train.tokens)
+for split in ['train', 'val']:
     candidates = list(RAW_DIR.glob(f'*{split}*'))
     if not candidates:
         print(f"WARNING: no file found for split '{split}' in {RAW_DIR}")
         continue
     src = candidates[0]
     print(f"Processing {src.name} ...")
-    text = src.read_text(encoding='utf-8', errors='ignore')
-    cleaned = clean_text(text)
     out_path = PROCESSED_DIR / f"{split}.txt"
-    out_path.write_text(cleaned, encoding='utf-8')
-    raw_lines = len(text.splitlines())
-    clean_lines = len(cleaned.splitlines())
+    raw_lines = 0
+    clean_lines = 0
+    # Stream line by line so large raw files don't need to fit in memory
+    with open(src, encoding='utf-8', errors='ignore') as f_in, \
+         open(out_path, 'w', encoding='utf-8') as f_out:
+        for line in f_in:
+            raw_lines += 1
+            cleaned = clean_text(line)
+            if cleaned:
+                f_out.write(cleaned + '\n')
+                clean_lines += 1
     print(f"  {raw_lines:,} lines → {clean_lines:,} lines saved to {out_path}")
 
 print("Done.")

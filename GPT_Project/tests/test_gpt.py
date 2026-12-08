@@ -11,10 +11,17 @@ config = {
     "dropout": 0.1
 }
 
-model = GPT(config)
 
-x = torch.randint(0, 100, (2, 8))
-out = model(x)
+def test_gpt_logits_shape():
+    model = GPT(config)
 
-print("Input:", x.shape)
-print("Output:", out.shape)
+    x = torch.randint(0, 100, (2, 8))
+    out = model(x)
+
+    assert out.shape == (2, 8, config["vocab_size"])
+
+
+def test_gpt_weight_tying():
+    model = GPT(config)
+
+    assert model.head.weight is model.token_emb.weight
