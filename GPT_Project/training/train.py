@@ -56,6 +56,10 @@ def main():
             config["device"]
         )
 
+        # the checkpointed step has already been applied
+        if start_step > 0:
+            start_step += 1
+
     # train
     trainer.train(start_step)
 
